@@ -61,6 +61,31 @@ local function apiGet(path)
 end
 
 -- содержимое файла из репозитория (contents API -> base64)
+-- ВАЖНО: в CC:Tweaked НЕТ textutils.unbase64 - декодируем сами
+local B64 = {}
+for i = 65, 90 do B64[string.char(i)] = i - 65 end          -- A-Z
+for i = 97, 122 do B64[string.char(i)] = i - 97 + 26 end    -- a-z
+for i = 48, 57 do B64[string.char(i)] = i - 48 + 52 end     -- 0-9
+B64["+"] = 62; B64["/"] = 63
+
+local function b64decode(data)
+  data = data:gsub("%s+", "")
+  local out, buf, bits = {}, 0, 0
+  for i = 1, #data do
+    local c = data:sub(i, i)
+    if c == "=" then break end
+    local v = B64[c]
+    if v == nil then return nil end
+    buf, bits = buf * 64 + v, bits + 6
+    if bits >= 8 then
+      bits = bits - 8
+      out[#out + 1] = string.char(math.floor(buf / 2 ^ bits) % 256)
+      buf = buf % 2 ^ bits
+    end
+  end
+  return table.concat(out)
+end
+
 local function fetchFile(name)
   local code, body = apiGet("/repos/" .. OWNER .. "/" .. REPO ..
                             "/contents/" .. name)
@@ -69,7 +94,7 @@ local function fetchFile(name)
   if not ok or type(meta) ~= "table" or type(meta.content) ~= "string" then
     return nil, "bad response"
   end
-  local src = textutils.unbase64((meta.content:gsub("%s+", "")))
+  local src = b64decode(meta.content)
   if type(src) ~= "string" or src == "" then return nil, "empty file" end
   return src
 end
