@@ -13,8 +13,6 @@
 --   H) заголовки ответа - видно, не стоит ли промежуточный прокси.
 -- ============================================================
 local OWNER, REPO = "DensenGaperton", "minwix-spy"
-local SEARCH = "https://api.github.com/search/issues?q=repo:" ..
-               OWNER .. "/" .. REPO .. "+is:issue"
 local MARKDOWN = "https://api.github.com/markdown"
 local PUTURL = "https://api.github.com/repos/" .. OWNER .. "/" .. REPO ..
                "/contents/minwix_test.txt"
@@ -84,10 +82,12 @@ end
 -- base64 для PUT: содержимое всегда одно ("hello"), готовая строка
 local B64_HELLO = "aGVsbG8="
 
--- D) POST /search: тело {"query": "..."} ДОЛЖНО дойти (200 = дошло)
-req("D post search      ",
-    { url = SEARCH, method = "POST",
-      body = '{"query":"minwix"}', headers = HDR })
+-- D) POST-комментарий (тот же эндпоинт, что падал): тело {"body": "..."}
+--    дошло -> 201; НЕ дошло -> 422 "body wasn't supplied"
+req("D post comment     ",
+    { url = "https://api.github.com/repos/" .. OWNER .. "/" .. REPO ..
+            "/issues/1/comments",
+      method = "POST", body = '{"body":"tp2-probe"}', headers = HDR })
 
 -- E) POST /markdown: тело {"text": "..."} -> 200 = дошло
 req("E post markdown    ",
